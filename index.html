@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>English Adventure</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">READ • REMEMBER • TYPE</p>
+        <h1>English Adventure <span>🚀</span></h1>
+      </div>
+      <div class="score-card" aria-live="polite">
+        <span class="score-label">YOUR STARS</span>
+        <strong id="score">0 ⭐</strong>
+      </div>
+    </header>
+
+    <section class="progress-area" aria-label="Game progress">
+      <div class="progress-copy">
+        <span id="round-label">WORD 1</span>
+        <span id="progress-label">0 completed • 75 remaining</span>
+      </div>
+      <div class="progress-track"><div id="progress-bar"></div></div>
+    </section>
+
+    <section class="game-card">
+      <div class="instruction">
+        <span class="instruction-icon">👀</span>
+        <div>
+          <h2>Read the word</h2>
+          <p>Look carefully, then type the same word below.</p>
+        </div>
+      </div>
+
+      <div class="word-stage">
+        <div class="sparkle sparkle-one">✦</div>
+        <div class="sparkle sparkle-two">✧</div>
+        <p class="word-caption">TODAY'S WORD</p>
+        <div id="word" class="word">CAT</div>
+        <p id="word-category" class="word-category">ANIMAL</p>
+      </div>
+
+      <form id="answer-form" autocomplete="off">
+        <label for="answer">TYPE THE WORD HERE</label>
+        <input id="answer" name="answer" type="text"
+          placeholder="Type the word..." autocapitalize="off"
+          spellcheck="false" autocomplete="off" autofocus>
+        <div class="button-row">
+          <button class="primary-button" type="submit">Check answer ✓</button>
+          <button class="hint-button" id="hint-button" type="button">Need a hint?</button>
+        </div>
+      </form>
+
+      <div id="feedback" class="feedback" role="status" aria-live="polite">
+        You can do it! Take your time. 💪
+      </div>
+
+      <section id="reward" class="reward hidden" aria-live="polite">
+        <img id="reward-picture" class="reward-picture" src="" alt="Unlocked character">
+        <div id="reward-emoji" class="reward-picture reward-emoji" role="img" aria-label="Word picture"></div>
+        <div>
+          <p class="reward-kicker">WORD UNLOCKED!</p>
+          <h3 id="reward-name">CAT</h3>
+          <p>Great reading and typing! 🌟</p>
+        </div>
+      </section>
+
+      <div class="bottom-row">
+        <span id="attempts">Attempts left: 3</span>
+        <button id="next-button" class="next-button hidden" type="button">Next word →</button>
+      </div>
+    </section>
+
+    <footer>
+      <p>Small steps make big learners. 🌈</p>
+      <button id="restart-button" class="text-button" type="button">Start again</button>
+    </footer>
+  </main>
+</body>
+</html>
