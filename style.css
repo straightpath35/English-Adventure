@@ -114,3 +114,25 @@ footer { display: flex; justify-content: space-between; align-items: center; pad
   .reward { flex-direction: column; text-align: center; }
   footer { gap: 8px; }
 }
+
+.listen-button {
+  margin-top: 15px;
+  padding: 10px 20px;
+  background: #ffd166;
+  color: #333;
+  border: none;
+  border-radius: 25px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: transform 0.2s, background 0.2s;
+}
+
+.listen-button:hover {
+  background: #ffbd45;
+  transform: scale(1.05);
+}
+
+.listen-button:active {
+  transform: scale(0.95);
+}
