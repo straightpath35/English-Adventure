@@ -1,5 +1,5 @@
-// English Adventure - Version 1.0
-// Add more words to this list whenever you like.
+// English Adventure - Version 1.1
+// Your word list: add new words inside this array.
 const words = [
   { word: "CAT", category: "ANIMAL", emoji: "🐱" },
   { word: "DOG", category: "ANIMAL", emoji: "🐶" },
@@ -78,6 +78,8 @@ const words = [
   { word: "PENCIL", category: "THING", emoji: "✏️" }
 ];
 
+const STORAGE_KEY = "englishAdventureProgress_v1";
+
 const wordElement = document.getElementById("word");
 const categoryElement = document.getElementById("word-category");
 const answerInput = document.getElementById("answer");
@@ -94,6 +96,7 @@ const hintButton = document.getElementById("hint-button");
 const progressBar = document.getElementById("progress-bar");
 const progressLabel = document.getElementById("progress-label");
 const roundLabel = document.getElementById("round-label");
+const listenButton = document.getElementById("listen-button");
 
 let currentWord;
 let attemptsLeft = 3;
@@ -102,17 +105,56 @@ let round = 0;
 let completedWords = [];
 let lastWord = "";
 
+// Restore saved progress. Ignore old or invalid word names safely.
+function loadProgress() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (!saved) return;
+
+    const validWords = new Set(words.map(item => item.word));
+    completedWords = Array.isArray(saved.completedWords)
+      ? saved.completedWords.filter(word => validWords.has(word))
+      : [];
+
+    score = completedWords.length;
+    round = completedWords.length;
+    lastWord = typeof saved.lastWord === "string" ? saved.lastWord : "";
+  } catch (error) {
+    console.warn("Could not load saved progress:", error);
+  }
+}
+
+function saveProgress() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      completedWords,
+      lastWord
+    }));
+  } catch (error) {
+    console.warn("Could not save progress:", error);
+    feedback.textContent = "Progress could not be saved in this browser.";
+  }
+}
+
 function chooseWord() {
   let availableWords = words.filter(item => !completedWords.includes(item.word));
 
-  // Avoid repeating the previous word when a new round begins.
+  // Avoid showing the same word twice in a row.
   if (availableWords.length > 1) {
     availableWords = availableWords.filter(item => item.word !== lastWord);
   }
 
   const chosen = availableWords[Math.floor(Math.random() * availableWords.length)];
   lastWord = chosen.word;
+  saveProgress();
   return chosen;
+}
+
+function updateProgress() {
+  const remaining = words.length - completedWords.length;
+  progressLabel.textContent = `${completedWords.length} completed • ${remaining} remaining`;
+  progressBar.style.width = `${completedWords.length / words.length * 100}%`;
+  scoreElement.textContent = `${score} ⭐`;
 }
 
 function showWord() {
@@ -133,6 +175,7 @@ function showWord() {
   feedback.textContent = "You can do it! Take your time. 💪";
   feedback.className = "feedback";
   attemptsElement.textContent = "Attempts left: 3";
+
   reward.classList.add("hidden");
   rewardPicture.classList.add("hidden");
   rewardEmoji.classList.add("hidden");
@@ -140,14 +183,8 @@ function showWord() {
   hintButton.disabled = false;
   hintButton.textContent = "Need a hint?";
 
-  roundLabel.textContent = `WORD ${round + 1}`;
+  roundLabel.textContent = `WORD ${completedWords.length + 1}`;
   updateProgress();
-}
-
-function updateProgress() {
-  const remaining = words.length - completedWords.length;
-  progressLabel.textContent = `${completedWords.length} completed • ${remaining} remaining`;
-  progressBar.style.width = `${completedWords.length / words.length * 100}%`;
 }
 
 function finishGame() {
@@ -158,6 +195,7 @@ function finishGame() {
   answerInput.disabled = true;
   nextButton.classList.add("hidden");
   hintButton.disabled = true;
+  if (listenButton) listenButton.disabled = true;
   document.getElementById("restart-button").classList.remove("hidden");
   updateProgress();
 }
@@ -166,7 +204,7 @@ function checkAnswer(event) {
   event.preventDefault();
   if (answerInput.disabled) return;
 
-  const typedWord = answerInput.value.trim().toUpperCase();
+  const typedWord = answerInput.value.trim().replace(/\s+/g, " ").toUpperCase();
 
   if (!typedWord) {
     feedback.textContent = "Type your answer first. You can do it! 🙂";
@@ -176,28 +214,40 @@ function checkAnswer(event) {
   }
 
   if (typedWord === currentWord.word) {
-    completedWords.push(currentWord.word);
-    score += 1;
-    round += 1;
-    scoreElement.textContent = `${score} ⭐`;
+    if (!completedWords.includes(currentWord.word)) {
+      completedWords.push(currentWord.word);
+    }
+
+    score = completedWords.length;
+    round = completedWords.length;
+    saveProgress();
+    updateProgress();
+
     feedback.textContent = "Amazing! That is correct! 🎉";
     feedback.className = "feedback good";
+
     if (currentWord.picture) {
+      rewardPicture.onerror = () => {
+        rewardPicture.classList.add("hidden");
+        rewardEmoji.textContent = "🖼️";
+        rewardEmoji.classList.remove("hidden");
+      };
       rewardPicture.src = currentWord.picture;
       rewardPicture.alt = `${currentWord.word} picture`;
       rewardPicture.classList.remove("hidden");
     } else {
-      rewardEmoji.textContent = currentWord.emoji;
+      rewardEmoji.textContent = currentWord.emoji || "⭐";
       rewardEmoji.setAttribute("aria-label", `${currentWord.word} picture`);
       rewardEmoji.classList.remove("hidden");
     }
+
     rewardName.textContent = currentWord.word;
     reward.classList.remove("hidden");
     answerInput.disabled = true;
     nextButton.classList.remove("hidden");
     nextButton.focus();
     hintButton.disabled = true;
-    updateProgress();
+
     if (completedWords.length === words.length) {
       nextButton.classList.add("hidden");
       setTimeout(finishGame, 700);
@@ -217,44 +267,73 @@ function checkAnswer(event) {
       nextButton.focus();
       hintButton.disabled = true;
       answerInput.value = currentWord.word;
+      // This word is NOT marked complete. It can appear again for practice.
     }
   }
 }
 
 function showHint() {
+  if (!currentWord) return;
   const firstLetter = currentWord.word[0];
   feedback.textContent = `Hint: The word starts with the letter "${firstLetter}".`;
   feedback.className = "feedback";
   answerInput.focus();
 }
 
+function speakWord() {
+  if (!currentWord) return;
+
+  if (!("speechSynthesis" in window)) {
+    feedback.textContent = "Audio pronunciation is not supported by this browser.";
+    feedback.className = "feedback";
+    return;
+  }
+
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(currentWord.word);
+  utterance.lang = "en-US";
+  utterance.rate = 0.8;
+  utterance.pitch = 1;
+  window.speechSynthesis.speak(utterance);
+}
+
 function restartGame() {
+  const confirmed = confirm("Start again? This will clear the saved stars and completed words.");
+  if (!confirmed) return;
+
   score = 0;
   round = 0;
   completedWords = [];
   lastWord = "";
-  scoreElement.textContent = "0 ⭐";
+
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch (error) {
+    console.warn("Could not clear saved progress:", error);
+  }
+
   document.getElementById("restart-button").classList.add("hidden");
+  if (listenButton) listenButton.disabled = false;
+  updateProgress();
   showWord();
 }
 
 answerForm.addEventListener("submit", checkAnswer);
 hintButton.addEventListener("click", showHint);
 nextButton.addEventListener("click", showWord);
+if (listenButton) listenButton.addEventListener("click", speakWord);
 
-// Once an answer is complete, Enter moves to the next word so the child
-// does not need to scroll down and click the button with a mouse.
+// Press Enter to move to the next word after an answer is finished.
 document.addEventListener("keydown", event => {
   if (event.key !== "Enter" || nextButton.classList.contains("hidden")) return;
-
-  // Let the focused button handle its own Enter activation normally.
   if (document.activeElement === nextButton) return;
-
   event.preventDefault();
   showWord();
 });
 
 document.getElementById("restart-button").addEventListener("click", restartGame);
 document.getElementById("restart-button").classList.add("hidden");
+
+loadProgress();
 updateProgress();
 showWord();
