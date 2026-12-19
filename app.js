@@ -21,6 +21,7 @@
   const mathToast = document.getElementById("math-toast");
   const settingsPanel = document.getElementById("settings-panel");
   const settingsButton = document.getElementById("settings-button");
+  const welcomeScreen = document.getElementById("welcome-screen");
   let operation = "addition";
   let level = 1;
   let question;
@@ -104,7 +105,7 @@
   mathCheck.addEventListener("click", checkMath); mathNext.addEventListener("click", newQuestion);
   document.querySelector(".math-card").addEventListener("click", event => { if (mathWaitingForNext && !event.target.closest("button")) { clearMathTimer(); newQuestion(); } });
   document.addEventListener("keydown", event => { if (math.classList.contains("hidden")) return; if (event.key === "Enter" && mathWaitingForNext) { clearMathTimer(); newQuestion(); return; } if (/^[0-9]$/.test(event.key)) pressDigit(event.key); if (event.key === "Backspace") { answer=answer.slice(0,-1); mathDisplay.textContent=answer||"—"; updatePadAction(); } if (event.key === "Enter") (mathCheck.classList.contains("hidden") ? mathNext : mathCheck).click(); });
-  document.getElementById("start-button").addEventListener("click", () => setTimeout(() => showRoute("dashboard"), 0));
+  document.getElementById("start-button").addEventListener("click", () => { welcomeScreen.classList.add("hidden"); app.classList.remove("hidden"); showRoute("dashboard"); });
   document.getElementById("reset-addition-button").addEventListener("click", () => resetMathRecord("addition"));
   document.getElementById("reset-subtraction-button").addEventListener("click", () => resetMathRecord("subtraction"));
   document.getElementById("keep-going-button").addEventListener("click", () => finishOverlay.classList.add("hidden"));
