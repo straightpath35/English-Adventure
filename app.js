@@ -1,0 +1,114 @@
+// Dashboard router and Math activity UI.
+(() => {
+  const MATH_KEY = "englishAdventureMath_v1";
+  const STAR_KEY = "englishAdventureProgress_v1";
+  const app = document.getElementById("app");
+  const dashboard = document.getElementById("dashboard-view");
+  const english = document.getElementById("english-view");
+  const math = document.getElementById("math-view");
+  const finishOverlay = document.getElementById("finish-overlay");
+  const mathFeedback = document.getElementById("math-feedback");
+  const mathDisplay = document.getElementById("math-answer-display");
+  const mathPictures = document.getElementById("math-pictures");
+  const mathQuestion = document.getElementById("math-question");
+  const verticalQuestion = document.getElementById("math-vertical-question");
+  const mathCheck = document.getElementById("math-check-button");
+  const mathNext = document.getElementById("math-next-button");
+  const mathPad = document.getElementById("math-pad");
+  const mathAttempts = document.getElementById("math-attempts");
+  const mathRoundLabel = document.getElementById("math-round-label");
+  const mathStars = document.getElementById("math-stars");
+  const mathToast = document.getElementById("math-toast");
+  const settingsPanel = document.getElementById("settings-panel");
+  const settingsButton = document.getElementById("settings-button");
+  let operation = "addition";
+  let level = 1;
+  let question;
+  let answer = "";
+  let attempts = 3;
+  let roundQuestions = 0;
+  let roundCorrect = 0;
+  let used = [];
+  let previousKey = "";
+  let mathState = loadMath();
+  let mathNextTimer;
+  let mathWaitingForNext = false;
+  const AUTO_NEXT_KEY = "englishAdventureAutoNext_v1";
+
+  function loadMath() {
+    try { return JSON.parse(localStorage.getItem(MATH_KEY)) || { addition:{level:1,unlocked:[1],best:{},correct:0}, subtraction:{level:1,unlocked:[1],best:{},correct:0} }; }
+    catch { return { addition:{level:1,unlocked:[1],best:{},correct:0}, subtraction:{level:1,unlocked:[1],best:{},correct:0} }; }
+  }
+  function saveMath() { try { localStorage.setItem(MATH_KEY, JSON.stringify(mathState)); } catch {} }
+  function resetMathRecord(which) { if (!confirm(`Restart ${which} record?`)) return; mathState[which] = { level:1, unlocked:[1], best:{}, correct:0 }; if (operation === which) { level = 1; roundQuestions = 0; roundCorrect = 0; used = []; previousKey = ""; clearMathTimer(); newQuestion(); } saveMath(); renderLevels(); updateDashboard(); }
+  function sharedStars() { try { const saved = JSON.parse(localStorage.getItem(STAR_KEY)); return Number(saved?.stars || saved?.score || 0); } catch { return 0; } }
+  function showRoute(route) {
+    clearMathTimer();
+    dashboard.classList.toggle("hidden", route !== "dashboard"); english.classList.toggle("hidden", route !== "english"); math.classList.toggle("hidden", route !== "math");
+    if (route === "english" && typeof window.showWord === "function") window.showWord();
+    if (route === "math" && !question) newQuestion();
+    updateDashboard();
+  }
+  function updateDashboard() {
+    const englishSummary = document.getElementById("english-summary");
+    let completed = 0; try { completed = JSON.parse(localStorage.getItem(STAR_KEY))?.completedWords?.length || 0; } catch {}
+    englishSummary.textContent = `${completed} words completed`;
+    document.getElementById("math-summary").textContent = `Best: ${mathState.addition.best[1] || 0}/10 · Level ${mathState.addition.level}`;
+    mathStars.textContent = `${sharedStars()} ⭐`;
+  }
+  function newQuestion() { question = makeMathQuestion(operation, level, previousKey, []); previousKey = question.key; answer = ""; attempts = 3; renderQuestion(); }
+  function renderQuestion() {
+    mathQuestion.textContent = `${question.a} ${operation === "addition" ? "+" : "−"} ${question.b} = ?`;
+    verticalQuestion.innerHTML = `<span>${question.a}</span><span>${operation === "addition" ? "+" : "−"} ${question.b}</span><i></i><b>?</b>`;
+    const verticalOn = localStorage.getItem("englishAdventureVerticalMath_v1") !== "false" && level > 1;
+    verticalQuestion.classList.toggle("hidden", !verticalOn); mathQuestion.classList.toggle("hidden", verticalOn);
+    const picturesOn = localStorage.getItem("englishAdventureCountingPictures_v1") === "true" && level === 1;
+    mathPictures.classList.toggle("hidden", !picturesOn);
+    if (picturesOn) {
+      const group = (count, removed = 0, offset = 0) => Array.from({ length: count }, (_, index) => `<span class="emoji-box ${index >= count - removed ? "removed" : ""}">${MATH_CONFIG.emojiSet[(index + offset) % MATH_CONFIG.emojiSet.length]}</span>`).join("");
+      const symbol = operation === "addition" ? "+" : "−";
+      mathPictures.innerHTML = `<span class="picture-group">${group(question.a)}</span><span class="picture-operator" aria-hidden="true">${symbol}</span><span class="picture-group">${group(question.b, operation === "subtraction" ? question.b : 0, question.a)}</span>`;
+    }
+    mathDisplay.textContent = answer || "—"; updateMathHearts(); mathRoundLabel.textContent = `${operation === "addition" ? "Addition" : "Subtraction"} correct: ${mathState[operation].correct}`;
+    mathCheck.classList.remove("hidden"); mathNext.classList.add("hidden"); mathFeedback.textContent = "Enter your answer"; mathFeedback.className = "feedback"; mathWaitingForNext = false; updatePadAction();
+  }
+  function updateMathHearts() { [...mathAttempts.querySelectorAll(".heart")].forEach((heart, i) => heart.textContent = i < attempts ? "❤️" : "🤍"); mathAttempts.setAttribute("aria-label", `${attempts} attempts left`); }
+  function pressDigit(value) { if (answer.length < 4) answer += value; mathDisplay.textContent = answer || "—"; updatePadAction(); }
+  function updatePadAction() { const button = mathPad.querySelector(".pad-submit"); if (!button) return; const isNext = mathCheck.classList.contains("hidden"); button.disabled = !isNext && !answer; button.setAttribute("aria-label", isNext ? "Next question" : "Check answer"); button.classList.toggle("next-mode", isNext); }
+  function checkMath() {
+    if (!answer || !question) return;
+    if (Number(answer) === question.answer) { roundCorrect += 1; mathState[operation].correct += 1; mathState[operation].best[level] = Math.max(mathState[operation].best[level] || 0, roundCorrect); saveMath(); renderLevels(); addSharedStar(); mathFeedback.textContent = "✅ Correct! Great work!"; mathFeedback.className = "feedback good"; mathDisplay.classList.add("answer-pop"); finishMathQuestion(); if (mathState[operation].correct % 20 === 0) setTimeout(finishMathRound, 300); else scheduleMathNext(1200); }
+    else { attempts -= 1; updateMathHearts(); mathDisplay.classList.remove("input-shake"); void mathDisplay.offsetWidth; mathDisplay.classList.add("input-shake"); if (attempts === 1) mathFeedback.textContent = `💡 ${mathHint(question)}`; else if (attempts > 0) mathFeedback.textContent = "❌ Try again!"; else { mathFeedback.textContent = `❌ The answer is ${question.answer}. Let's try the next one!`; finishMathQuestion(); scheduleMathNext(2500); } mathFeedback.className = attempts === 0 ? "feedback good" : "feedback bad"; }
+  }
+  function clearMathTimer() { clearTimeout(mathNextTimer); mathNextTimer = undefined; mathWaitingForNext = false; }
+  function scheduleMathNext(delay) { if (localStorage.getItem(AUTO_NEXT_KEY) === "false") return; clearMathTimer(); mathWaitingForNext = true; mathNextTimer = setTimeout(() => { mathWaitingForNext = false; newQuestion(); }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? Math.max(delay, 2000) : delay); }
+  function finishMathQuestion() { mathCheck.classList.add("hidden"); mathNext.classList.remove("hidden"); roundQuestions += 1; updatePadAction(); }
+  function finishMathRound() { const totalCorrect = mathState[operation].correct; mathState[operation].best[level] = Math.max(mathState[operation].best[level] || 0, totalCorrect); saveMath(); document.getElementById("finish-title").textContent = `${totalCorrect} correct answers!`; document.getElementById("finish-stars").textContent = `${operation === "addition" ? "Addition" : "Subtraction"} record: ${totalCorrect} ⭐`; finishOverlay.classList.remove("hidden"); }
+  function addSharedStar() { try { const saved = JSON.parse(localStorage.getItem(STAR_KEY)) || {}; saved.stars = Number(saved.stars || saved.score || 0) + 1; localStorage.setItem(STAR_KEY, JSON.stringify(saved)); document.getElementById("score").textContent = `${saved.stars} ⭐`; } catch {} }
+  function setOperation(next) { clearMathTimer(); operation = next; level = mathState[operation].level; document.querySelectorAll(".math-tab").forEach(tab => tab.classList.toggle("active", tab.id.startsWith(operation))); document.querySelectorAll(".math-tab").forEach(tab => tab.setAttribute("aria-selected", String(tab.classList.contains("active")))); renderLevels(); newQuestion(); }
+  function renderLevels() { document.querySelectorAll(".level-pill").forEach(pill => { const target = Number(pill.dataset.level); const unlocked = target === 1 || (target === 2 ? (mathState[operation].best[1] || 0) >= 8 : (mathState[operation].best[2] || 0) >= 8); pill.disabled = false; pill.textContent = `${unlocked ? "" : "🔒 "}Level ${target}`; pill.classList.toggle("locked", !unlocked); pill.classList.toggle("active", target === level); pill.setAttribute("aria-selected", String(target === level)); }); }
+  function showLevelToast(message) { mathToast.textContent = message; clearTimeout(showLevelToast.timer); showLevelToast.timer = setTimeout(() => { mathToast.textContent = ""; }, 2200); }
+  document.querySelectorAll("[data-route]").forEach(card => card.addEventListener("click", () => showRoute(card.dataset.route)));
+  document.getElementById("home-button").addEventListener("click", () => showRoute("dashboard"));
+  document.getElementById("addition-tab").addEventListener("click", () => setOperation("addition")); document.getElementById("subtraction-tab").addEventListener("click", () => setOperation("subtraction"));
+  document.getElementById("vertical-layout-toggle").checked = localStorage.getItem("englishAdventureVerticalMath_v1") !== "false";
+  document.getElementById("counting-pictures-toggle").checked = localStorage.getItem("englishAdventureCountingPictures_v1") === "true";
+  document.getElementById("vertical-layout-toggle").addEventListener("change", event => { localStorage.setItem("englishAdventureVerticalMath_v1", String(event.target.checked)); renderQuestion(); });
+  document.getElementById("counting-pictures-toggle").addEventListener("change", event => { localStorage.setItem("englishAdventureCountingPictures_v1", String(event.target.checked)); renderQuestion(); });
+  const autoNextToggle = document.getElementById("auto-next-toggle"); autoNextToggle.checked = localStorage.getItem(AUTO_NEXT_KEY) !== "false"; autoNextToggle.addEventListener("change", event => { localStorage.setItem(AUTO_NEXT_KEY, String(event.target.checked)); if (!event.target.checked) clearMathTimer(); });
+  document.querySelectorAll(".level-pill").forEach(pill => pill.addEventListener("click", () => { const target = Number(pill.dataset.level); const unlocked = target === 1 || (target === 2 ? (mathState[operation].best[1] || 0) >= 8 : (mathState[operation].best[2] || 0) >= 8); if (!unlocked) { showLevelToast(`Score 8/10 in Level ${target - 1} to unlock`); return; } clearMathTimer(); level = target; mathState[operation].level = level; roundQuestions = 0; roundCorrect = 0; used = []; previousKey = ""; saveMath(); newQuestion(); renderLevels(); }));
+  [..."123456789"].forEach(digit => { const button = document.createElement("button"); button.type = "button"; button.textContent = digit; button.setAttribute("aria-label", digit); button.addEventListener("click", () => pressDigit(digit)); mathPad.appendChild(button); });
+  const backspace = document.createElement("button"); backspace.type = "button"; backspace.textContent = "⌫"; backspace.className = "pad-action backspace-key"; backspace.setAttribute("aria-label", "Backspace"); backspace.addEventListener("click", () => { answer = answer.slice(0,-1); mathDisplay.textContent = answer || "—"; updatePadAction(); }); mathPad.appendChild(backspace);
+  const zero = document.createElement("button"); zero.type = "button"; zero.textContent = "0"; zero.setAttribute("aria-label", "0"); zero.addEventListener("click", () => pressDigit("0")); mathPad.appendChild(zero);
+  const padAction = document.createElement("button"); padAction.type = "button"; padAction.textContent = "➜"; padAction.className = "pad-action pad-submit"; padAction.setAttribute("aria-label", "Check answer"); padAction.addEventListener("click", () => (mathCheck.classList.contains("hidden") ? mathNext : mathCheck).click()); mathPad.appendChild(padAction);
+  mathCheck.addEventListener("click", checkMath); mathNext.addEventListener("click", newQuestion);
+  document.querySelector(".math-card").addEventListener("click", event => { if (mathWaitingForNext && !event.target.closest("button")) { clearMathTimer(); newQuestion(); } });
+  document.addEventListener("keydown", event => { if (math.classList.contains("hidden")) return; if (event.key === "Enter" && mathWaitingForNext) { clearMathTimer(); newQuestion(); return; } if (/^[0-9]$/.test(event.key)) pressDigit(event.key); if (event.key === "Backspace") { answer=answer.slice(0,-1); mathDisplay.textContent=answer||"—"; updatePadAction(); } if (event.key === "Enter") (mathCheck.classList.contains("hidden") ? mathNext : mathCheck).click(); });
+  document.getElementById("start-button").addEventListener("click", () => setTimeout(() => showRoute("dashboard"), 0));
+  document.getElementById("reset-addition-button").addEventListener("click", () => resetMathRecord("addition"));
+  document.getElementById("reset-subtraction-button").addEventListener("click", () => resetMathRecord("subtraction"));
+  document.getElementById("keep-going-button").addEventListener("click", () => finishOverlay.classList.add("hidden"));
+  document.getElementById("play-again-button").addEventListener("click", () => { finishOverlay.classList.add("hidden"); roundQuestions=0; roundCorrect=0; used=[]; newQuestion(); });
+  document.addEventListener("englishAdventure:home", () => showRoute("dashboard"));
+  updateDashboard(); renderLevels();
+})();

@@ -79,6 +79,9 @@ const words = [
 ];
 
 const STORAGE_KEY = "englishAdventureProgress_v1";
+const AUTO_NEXT_KEY = "englishAdventureAutoNext_v1";
+const SESSION_STARTED_KEY = "englishAdventureSessionStarted_v1";
+const MASCOT_SETTING_KEY = "englishAdventureMascotOn_v1";
 
 const wordElement = document.getElementById("word");
 const categoryElement = document.getElementById("word-category");
@@ -92,11 +95,21 @@ const rewardPicture = document.getElementById("reward-picture");
 const rewardEmoji = document.getElementById("reward-emoji");
 const rewardName = document.getElementById("reward-name");
 const nextButton = document.getElementById("next-button");
-const hintButton = document.getElementById("hint-button");
+const checkButton = document.querySelector("#answer-form .primary-button");
 const progressBar = document.getElementById("progress-bar");
 const progressLabel = document.getElementById("progress-label");
 const roundLabel = document.getElementById("round-label");
 const listenButton = document.getElementById("listen-button");
+const app = document.getElementById("app");
+const welcomeScreen = document.getElementById("welcome-screen");
+const milestoneOverlay = document.getElementById("milestone-overlay");
+const finishOverlay = document.getElementById("finish-overlay");
+const settingsPanel = document.getElementById("settings-panel");
+const headerAvatar = document.getElementById("header-avatar");
+const mascotToggle = document.getElementById("mascot-toggle");
+const progressRocket = document.getElementById("progress-rocket");
+let milestoneTimer;
+let milestoneCountdownTimer;
 
 let currentWord;
 let attemptsLeft = 3;
@@ -104,6 +117,8 @@ let score = 0;
 let round = 0;
 let completedWords = [];
 let lastWord = "";
+let nextWordTimer;
+let englishWaitingForNext = false;
 
 // Restore saved progress. Ignore old or invalid word names safely.
 function loadProgress() {
@@ -116,7 +131,7 @@ function loadProgress() {
       ? saved.completedWords.filter(word => validWords.has(word))
       : [];
 
-    score = completedWords.length;
+    score = Number(saved.stars) || completedWords.length;
     round = completedWords.length;
     lastWord = typeof saved.lastWord === "string" ? saved.lastWord : "";
   } catch (error) {
@@ -128,7 +143,8 @@ function saveProgress() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       completedWords,
-      lastWord
+      lastWord,
+      stars: score
     }));
   } catch (error) {
     console.warn("Could not save progress:", error);
@@ -152,12 +168,29 @@ function chooseWord() {
 
 function updateProgress() {
   const remaining = words.length - completedWords.length;
+  const progress = completedWords.length / words.length * 100;
   progressLabel.textContent = `${completedWords.length} completed • ${remaining} remaining`;
-  progressBar.style.width = `${completedWords.length / words.length * 100}%`;
+  progressBar.style.width = `${progress}%`;
+  progressRocket.style.setProperty("--progress", `${progress}%`);
   scoreElement.textContent = `${score} ⭐`;
+  if (completedWords.length > 0 && completedWords.length % 5 === 0) {
+    progressRocket.classList.remove("rocket-bounce");
+    void progressRocket.offsetWidth;
+    progressRocket.classList.add("rocket-bounce");
+  }
+}
+
+function updateAttempts() {
+  const hearts = [...document.querySelectorAll("#attempts .heart")];
+  hearts.forEach((heart, index) => {
+    heart.textContent = index < attemptsLeft ? "❤️" : "🤍";
+  });
+  attemptsElement.setAttribute("aria-label", `${attemptsLeft} attempts left`);
 }
 
 function showWord() {
+  clearTimeout(nextWordTimer);
+  englishWaitingForNext = false;
   if (completedWords.length === words.length) {
     finishGame();
     return;
@@ -170,18 +203,19 @@ function showWord() {
   categoryElement.textContent = currentWord.category;
   answerInput.value = "";
   answerInput.disabled = false;
-  answerInput.focus();
+  answerInput.focus({ preventScroll: true });
 
   feedback.textContent = "You can do it! Take your time. 💪";
   feedback.className = "feedback";
-  attemptsElement.textContent = "Attempts left: 3";
+  updateAttempts();
 
   reward.classList.add("hidden");
   rewardPicture.classList.add("hidden");
   rewardEmoji.classList.add("hidden");
   nextButton.classList.add("hidden");
-  hintButton.disabled = false;
-  hintButton.textContent = "Need a hint?";
+  checkButton.classList.remove("hidden");
+  reward.classList.remove("answer-pop");
+  answerInput.classList.remove("input-shake");
 
   roundLabel.textContent = `WORD ${completedWords.length + 1}`;
   updateProgress();
@@ -194,10 +228,54 @@ function finishGame() {
   feedback.className = "feedback good";
   answerInput.disabled = true;
   nextButton.classList.add("hidden");
-  hintButton.disabled = true;
   if (listenButton) listenButton.disabled = true;
   document.getElementById("restart-button").classList.remove("hidden");
+  document.getElementById("finish-stars").textContent = `Stars earned: ${score} ⭐`;
+  finishOverlay.classList.remove("hidden");
   updateProgress();
+}
+
+function showMilestone() {
+  if (!mascotToggle.checked) return;
+  document.getElementById("milestone-title").textContent = `${completedWords.length} words done!`;
+  milestoneOverlay.classList.remove("hidden");
+  const milestoneImage = document.getElementById("milestone-image");
+  const milestoneImages = [
+    "assets/sheru/sheru_idle.webp",
+    "assets/sheru/sheru_welcome.webp",
+    "assets/sheru/sheru_correct.webp"
+  ];
+  const milestoneIndex = (completedWords.length / 20 - 1) % milestoneImages.length;
+  milestoneImage.src = milestoneImages[milestoneIndex];
+  const countdown = document.getElementById("milestone-countdown");
+  let secondsLeft = 5;
+  countdown.textContent = secondsLeft;
+  clearInterval(milestoneCountdownTimer);
+  milestoneCountdownTimer = setInterval(() => {
+    secondsLeft -= 1;
+    countdown.textContent = secondsLeft;
+    if (secondsLeft <= 0) clearInterval(milestoneCountdownTimer);
+  }, 1000);
+  clearTimeout(milestoneTimer);
+  milestoneTimer = setTimeout(closeMilestone, 5000);
+}
+
+function closeMilestone() {
+  clearTimeout(milestoneTimer);
+  clearInterval(milestoneCountdownTimer);
+  milestoneOverlay.classList.add("hidden");
+}
+
+function startGame() {
+  sessionStorage.setItem(SESSION_STARTED_KEY, "true");
+  welcomeScreen.classList.add("hidden");
+  app.classList.remove("hidden");
+  answerInput.focus({ preventScroll: true });
+}
+
+function setMascotSetting(isOn) {
+  localStorage.setItem(MASCOT_SETTING_KEY, String(isOn));
+  headerAvatar.classList.toggle("hidden", !isOn);
 }
 
 function checkAnswer(event) {
@@ -209,16 +287,19 @@ function checkAnswer(event) {
   if (!typedWord) {
     feedback.textContent = "Type your answer first. You can do it! 🙂";
     feedback.className = "feedback bad";
-    answerInput.focus();
+    answerInput.focus({ preventScroll: true });
     return;
   }
 
   if (typedWord === currentWord.word) {
+    headerAvatar.classList.remove("avatar-bounce");
+    void headerAvatar.offsetWidth;
+    headerAvatar.classList.add("avatar-bounce");
     if (!completedWords.includes(currentWord.word)) {
       completedWords.push(currentWord.word);
     }
 
-    score = completedWords.length;
+    score += 1;
     round = completedWords.length;
     saveProgress();
     updateProgress();
@@ -243,41 +324,55 @@ function checkAnswer(event) {
 
     rewardName.textContent = currentWord.word;
     reward.classList.remove("hidden");
+    reward.classList.remove("answer-pop");
+    void reward.offsetWidth;
+    reward.classList.add("answer-pop");
     answerInput.disabled = true;
+    checkButton.classList.add("hidden");
     nextButton.classList.remove("hidden");
-    nextButton.focus();
-    hintButton.disabled = true;
+    nextButton.focus({ preventScroll: true });
+    requestAnimationFrame(() => {
+      reward.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        block: "center"
+      });
+    });
 
     if (completedWords.length === words.length) {
       nextButton.classList.add("hidden");
       setTimeout(finishGame, 700);
+    } else if (localStorage.getItem(AUTO_NEXT_KEY) !== "false") {
+      englishWaitingForNext = true;
+      nextWordTimer = setTimeout(showWord, 1200);
     }
   } else {
+    headerAvatar.classList.remove("avatar-tilt");
+    void headerAvatar.offsetWidth;
+    headerAvatar.classList.add("avatar-tilt");
+    answerInput.classList.remove("input-shake");
+    void answerInput.offsetWidth;
+    answerInput.classList.add("input-shake");
     attemptsLeft -= 1;
-    attemptsElement.textContent = `Attempts left: ${attemptsLeft}`;
+    updateAttempts();
     feedback.className = "feedback bad";
 
     if (attemptsLeft > 0) {
-      feedback.textContent = "Not quite. Look at the word and try again! 💛";
+      feedback.textContent = "Try again! 💛";
       answerInput.select();
     } else {
       feedback.textContent = `The correct spelling is ${currentWord.word}. Let's learn it together!`;
       answerInput.disabled = true;
+      checkButton.classList.add("hidden");
       nextButton.classList.remove("hidden");
-      nextButton.focus();
-      hintButton.disabled = true;
+      nextButton.focus({ preventScroll: true });
       answerInput.value = currentWord.word;
+      if (localStorage.getItem(AUTO_NEXT_KEY) !== "false") {
+        englishWaitingForNext = true;
+        nextWordTimer = setTimeout(showWord, 2500);
+      }
       // This word is NOT marked complete. It can appear again for practice.
     }
   }
-}
-
-function showHint() {
-  if (!currentWord) return;
-  const firstLetter = currentWord.word[0];
-  feedback.textContent = `Hint: The word starts with the letter "${firstLetter}".`;
-  feedback.className = "feedback";
-  answerInput.focus();
 }
 
 function speakWord() {
@@ -292,7 +387,7 @@ function speakWord() {
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(currentWord.word);
   utterance.lang = "en-US";
-  utterance.rate = 0.8;
+  utterance.rate = 0.85;
   utterance.pitch = 1;
   window.speechSynthesis.speak(utterance);
 }
@@ -319,9 +414,25 @@ function restartGame() {
 }
 
 answerForm.addEventListener("submit", checkAnswer);
-hintButton.addEventListener("click", showHint);
 nextButton.addEventListener("click", showWord);
 if (listenButton) listenButton.addEventListener("click", speakWord);
+document.getElementById("start-button").addEventListener("click", startGame);
+document.getElementById("settings-button").addEventListener("click", () => settingsPanel.classList.remove("hidden"));
+document.getElementById("close-settings").addEventListener("click", () => settingsPanel.classList.add("hidden"));
+document.getElementById("mascot-toggle").addEventListener("change", event => setMascotSetting(event.target.checked));
+document.getElementById("settings-restart-button").addEventListener("click", () => {
+  settingsPanel.classList.add("hidden");
+  restartGame();
+});
+document.querySelector("#english-view .game-card").addEventListener("click", event => {
+  if (englishWaitingForNext && !event.target.closest("button")) {
+    clearTimeout(nextWordTimer);
+    showWord();
+  }
+});
+milestoneOverlay.addEventListener("click", closeMilestone);
+document.getElementById("play-again-button").addEventListener("click", () => { finishOverlay.classList.add("hidden"); if (!document.getElementById("english-view").classList.contains("hidden")) restartGame(); });
+document.getElementById("keep-going-button").addEventListener("click", () => finishOverlay.classList.add("hidden"));
 
 // Press Enter to move to the next word after an answer is finished.
 document.addEventListener("keydown", event => {
@@ -334,6 +445,17 @@ document.addEventListener("keydown", event => {
 document.getElementById("restart-button").addEventListener("click", restartGame);
 document.getElementById("restart-button").classList.add("hidden");
 
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+
 loadProgress();
 updateProgress();
-showWord();
+const mascotIsOn = localStorage.getItem(MASCOT_SETTING_KEY) !== "false";
+mascotToggle.checked = mascotIsOn;
+setMascotSetting(mascotIsOn);
+if (sessionStorage.getItem(SESSION_STARTED_KEY) === "true") {
+  welcomeScreen.classList.add("hidden");
+  app.classList.remove("hidden");
+  showWord();
+}

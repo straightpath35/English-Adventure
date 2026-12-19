@@ -2,35 +2,68 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="English Adventure helps children practise reading and typing with friendly words and Sheru the lion.">
+  <meta name="theme-color" content="#4f72ed">
   <title>English Adventure</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="preload" as="image" href="assets/sheru/sheru_welcome.webp">
+  <link rel="preload" as="image" href="assets/sheru/sheru_idle.webp">
+  <link rel="preload" as="image" href="assets/sheru/sheru_correct.webp">
+  <link rel="preload" as="image" href="assets/sheru/sheru_celebration.webp">
   <link rel="stylesheet" href="style.css">
+  <script src="math.js" defer></script>
+  <script src="app.js" defer></script>
   <script src="script.js" defer></script>
 </head>
 <body>
-  <main class="app">
+  <div id="welcome-screen" class="overlay welcome-overlay" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+    <div class="welcome-card">
+      <img src="assets/sheru/sheru_welcome.webp" width="800" height="800" loading="eager" alt="Sheru the lion">
+      <p class="eyebrow">READ • REMEMBER • TYPE</p>
+      <h1 id="welcome-title">English Adventure 🚀</h1>
+      <p>Learn a word, type it, and earn stars!</p>
+      <button id="start-button" class="primary-button" type="button">Start</button>
+    </div>
+  </div>
+
+  <main id="app" class="app hidden">
     <header class="topbar">
       <div>
-        <p class="eyebrow">READ • REMEMBER • TYPE</p>
+        <p class="eyebrow main-tagline">READ • REMEMBER • TYPE</p>
         <h1>English Adventure <span>🚀</span></h1>
       </div>
-      <div class="score-card" aria-live="polite">
+      <div class="header-actions">
+        <button id="home-button" class="icon-button" type="button" aria-label="Go home">🏠</button>
+        <div class="score-card" aria-live="polite">
         <span class="score-label">YOUR STARS</span>
         <strong id="score">0 ⭐</strong>
+        </div>
+        <button id="settings-button" class="icon-button" type="button" aria-label="Open settings">⚙️</button>
       </div>
     </header>
 
-    <section class="progress-area" aria-label="Game progress">
+    <section id="dashboard-view" class="dashboard-view" aria-labelledby="dashboard-title">
+      <p class="eyebrow">YOUR LEARNING SPACE</p>
+      <h2 id="dashboard-title">What would you like to practise?</h2>
+      <div class="dashboard-cards">
+        <button class="dashboard-card" type="button" data-route="english"><span class="dashboard-emoji emoji-box">📖</span><span><strong>English Words</strong><small>Read, remember and type</small><em id="english-summary">Start practising</em></span></button>
+        <button class="dashboard-card" type="button" data-route="math"><span class="dashboard-emoji emoji-box">➕</span><span><strong>Math</strong><small>Addition and subtraction</small><em id="math-summary">Level 1 ready</em></span></button>
+      </div>
+    </section>
+
+    <div id="english-view" class="route-view hidden">
+    <section class="progress-area" aria-label="English game progress">
       <div class="progress-copy">
-        <span id="round-label">WORD 1</span>
+        <span class="progress-title"><img id="header-avatar" src="assets/sheru/sheru_welcome.webp" width="48" height="48" loading="eager" alt="Sheru the lion"> <span id="round-label">WORD 1</span></span>
         <span id="progress-label">0 completed • 75 remaining</span>
       </div>
-      <div class="progress-track"><div id="progress-bar"></div></div>
+      <div class="progress-track"><div id="progress-bar"></div><span id="progress-rocket" class="progress-rocket" aria-hidden="true">🚀</span><span class="progress-finish" aria-hidden="true">🏁</span></div>
     </section>
 
     <section class="game-card">
       <div class="instruction">
-        <span class="instruction-icon">👀</span>
+        <span class="instruction-icon emoji-box" aria-hidden="true">👀</span>
         <div>
           <h2>Read the word</h2>
           <p>Look carefully, then type the same word below.</p>
@@ -38,13 +71,13 @@
       </div>
 
       <div class="word-stage">
-        <div class="sparkle sparkle-one">✦</div>
-        <div class="sparkle sparkle-two">✧</div>
+        <div class="sparkle sparkle-one emoji-box" aria-hidden="true">✦</div>
+        <div class="sparkle sparkle-two emoji-box" aria-hidden="true">✧</div>
         <p class="word-caption">TODAY'S WORD</p>
         <div id="word" class="word">CAT</div>
         <p id="word-category" class="word-category">ANIMAL</p>
         <button id="listen-button" class="listen-button" type="button">
-  🔊 Hear the word
+          <span class="emoji-box" aria-hidden="true">🔊</span> Hear the word
         </button>
         
       </div>
@@ -53,10 +86,10 @@
         <label for="answer">TYPE THE WORD HERE</label>
         <input id="answer" name="answer" type="text"
           placeholder="Type the word..." autocapitalize="off"
-          spellcheck="false" autocomplete="off" autofocus>
-        <div class="button-row">
+          spellcheck="false" autocomplete="off">
+        <div class="button-row action-slot">
           <button class="primary-button" type="submit">Check answer ✓</button>
-          <button class="hint-button" id="hint-button" type="button">Need a hint?</button>
+          <button id="next-button" class="next-button hidden" type="button">Next word →</button>
         </div>
       </form>
 
@@ -66,7 +99,7 @@
 
       <section id="reward" class="reward hidden" aria-live="polite">
         <img id="reward-picture" class="reward-picture" src="" alt="Unlocked character">
-        <div id="reward-emoji" class="reward-picture reward-emoji" role="img" aria-label="Word picture"></div>
+        <div id="reward-emoji" class="reward-picture reward-emoji emoji-box" role="img" aria-label="Word picture"></div>
         <div>
           <p class="reward-kicker">WORD UNLOCKED!</p>
           <h3 id="reward-name">CAT</h3>
@@ -74,16 +107,47 @@
         </div>
       </section>
 
-      <div class="bottom-row">
-        <span id="attempts">Attempts left: 3</span>
-        <button id="next-button" class="next-button hidden" type="button">Next word →</button>
-      </div>
+      <div class="bottom-row"><span id="attempts" class="attempts" aria-label="3 attempts left"><span class="heart emoji-box">❤️</span><span class="heart emoji-box">❤️</span><span class="heart emoji-box">❤️</span></span></div>
     </section>
 
     <footer>
       <p>Small steps make big learners. 🌈</p>
       <button id="restart-button" class="text-button" type="button">Start again</button>
     </footer>
+    </div>
+
+    <section id="math-view" class="route-view math-view hidden" aria-labelledby="math-title">
+      <div class="math-heading"><div><p class="eyebrow">MATH PRACTICE</p><h2 id="math-title">Build your number skills</h2></div><div class="math-stars" id="math-stars" aria-live="polite">0 ⭐</div></div>
+      <div class="math-tabs" role="tablist" aria-label="Math operation"><button id="addition-tab" class="math-tab active" role="tab" aria-selected="true" type="button">➕ Addition</button><button id="subtraction-tab" class="math-tab" role="tab" aria-selected="false" type="button">➖ Subtraction</button></div>
+      <div id="level-picker" class="level-picker" role="tablist" aria-label="Choose level"><button data-level="1" class="level-pill active" role="tab" aria-selected="true" type="button">Level 1</button><button data-level="2" class="level-pill" role="tab" aria-selected="false" type="button">Level 2</button><button data-level="3" class="level-pill" role="tab" aria-selected="false" type="button">Level 3</button></div>
+      <div id="math-toast" class="math-toast" role="status" aria-live="polite"></div>
+      <div class="math-bottom"><span id="math-attempts" class="attempts" aria-label="3 attempts left"><span class="heart emoji-box">❤️</span><span class="heart emoji-box">❤️</span><span class="heart emoji-box">❤️</span></span><span id="math-round-label">Question 1 of 10</span></div>
+      <div class="math-card"><div class="math-question-area"><div id="math-question" class="math-question">5 + 3 = ?</div><div id="math-vertical-question" class="math-vertical-question hidden" aria-label="Vertical equation"></div><div id="math-pictures" class="math-pictures hidden" aria-label="Counting pictures"></div></div><div class="math-answer-wrap"><div id="math-answer-display" class="math-answer-display" aria-live="polite">—</div><div class="math-actions"><button id="math-check-button" class="primary-button" type="button" aria-label="Check answer">Check answer ✓</button><button id="math-next-button" class="next-button hidden" type="button" aria-label="Next question">Next question →</button></div><div id="math-pad" class="math-pad" aria-label="Number pad"></div></div></div>
+      <div id="math-feedback" class="feedback" role="status" aria-live="polite">Enter your answer</div>
+    </section>
   </main>
+
+  <div id="milestone-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-live="polite">
+    <div class="moment-card">
+      <img id="milestone-image" src="assets/sheru/sheru_correct.webp" width="800" height="800" alt="Sheru celebrating">
+      <h2 id="milestone-title">5 words done!</h2>
+      <p>Fantastic reading!</p>
+      <p id="milestone-countdown" class="milestone-countdown" aria-live="polite">5</p>
+    </div>
+  </div>
+
+  <div id="finish-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="finish-title">
+    <div class="finish-card">
+      <img id="finish-image" src="assets/sheru/sheru_celebration.webp" width="800" height="800" alt="Sheru celebrating">
+      <p class="eyebrow">ADVENTURE COMPLETE</p>
+      <h2 id="finish-title">You learned every word! 🌟</h2>
+      <p id="finish-stars">Stars earned: 0 ⭐</p>
+      <div class="finish-actions"><button id="play-again-button" class="primary-button" type="button">Play again</button><button id="keep-going-button" class="secondary-button" type="button">Keep going</button></div>
+    </div>
+  </div>
+
+  <div id="settings-panel" class="settings-panel hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="settings-card"><div class="settings-heading"><h2 id="settings-title">Settings</h2><button id="close-settings" class="icon-button" type="button" aria-label="Close settings">×</button></div><label class="toggle-row" for="mascot-toggle"><span>Mascot: On / Off</span><input id="mascot-toggle" type="checkbox" checked></label><label class="toggle-row" for="vertical-layout-toggle"><span>Vertical layout</span><input id="vertical-layout-toggle" type="checkbox" checked></label><label class="toggle-row" for="counting-pictures-toggle"><span>Counting pictures</span><input id="counting-pictures-toggle" type="checkbox"></label><label class="toggle-row" for="auto-next-toggle"><span>Auto next</span><input id="auto-next-toggle" type="checkbox" checked></label><button id="reset-addition-button" class="settings-restart-button" type="button">Restart Addition record</button><button id="reset-subtraction-button" class="settings-restart-button" type="button">Restart Subtraction record</button><button id="settings-restart-button" class="settings-restart-button" type="button">Restart English game</button></div>
+  </div>
 </body>
 </html>
