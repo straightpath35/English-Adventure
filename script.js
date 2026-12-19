@@ -42,7 +42,6 @@ const words = [
   { word: "HOUSE", category: "THING", emoji: "🏠" },
   { word: "SHOE", category: "THING", emoji: "👟" },
   { word: "HAT", category: "THING", emoji: "🧢" },
-  { word: "PIG", category: "ANIMAL", emoji: "🐷" },
   { word: "SHEEP", category: "ANIMAL", emoji: "🐑" },
   { word: "GOAT", category: "ANIMAL", emoji: "🐐" },
   { word: "MOUSE", category: "ANIMAL", emoji: "🐭" },
