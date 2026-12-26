@@ -34,6 +34,10 @@ form label { display:block; margin-bottom:.45rem; color:#5d6e8c; } input { width
 .math-pictures { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.35rem; max-width:28rem; margin:.5rem auto; }.picture-group { display:flex; flex-wrap:wrap; justify-content:center; gap:.2rem; max-width:11rem; }.math-pictures .emoji-box { width:2rem; height:2rem; font-size:1.35rem; border-radius:.4rem; background:#fff; }.picture-operator { display:grid; place-items:center; width:2rem; height:2rem; color:var(--blue-dark); font-size:1.5rem; font-weight:900; }.math-pictures .removed { opacity:.28; text-decoration:line-through; }
 @media (min-width:48rem) and (orientation:landscape) { .math-card { grid-template-columns:1fr 14rem; align-items:center; }.math-answer-wrap { grid-column:2; grid-row:1; }.math-question-area { grid-column:1; grid-row:1; }.math-view { width:min(100%,45rem); margin:auto; } }
 @media (min-width:90rem) { .dashboard-cards { grid-template-columns:1fr 1fr; }.dashboard-card { min-height:10rem; }.math-card { padding:2rem; }.math-pad button { min-height:4rem; } }
+.note-question { text-align:center; color:var(--blue-dark); font-weight:900; }
+.note-question p { margin:.25rem 0 .75rem; font-size:1rem; }
+.note-images { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:.6rem; max-width:38rem; margin:auto; }
+.note-images img { width:min(38vw, 10rem); height:auto; aspect-ratio:2 / 1; object-fit:cover; border-radius:.5rem; box-shadow:0 3px 8px #263d7a2b; }
 @media (max-width:40rem) {
   .app { padding-top:.45rem; padding-bottom:.45rem; }
   .topbar { margin-bottom:.3rem; }

@@ -9,6 +9,20 @@ const MATH_CONFIG = {
     3: { min: 100, max: 999, carryShare: .8, borrowShare: .8 }
   }
 };
+const NOTE_VALUES = [5, 10, 20, 50, 100, 500, 1000, 5000];
+const NOTE_FILES = { 5: "5_note.jpg", 10: "10_note.jpg", 20: "20_note.jpeg", 50: "50_note.jpg", 100: "100_note.jpeg", 500: "500_note.jpeg", 1000: "1000_note.jpeg", 5000: "5000_note.jpeg" };
+
+function makeNoteQuestion(operation, previousKey = "") {
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    const notes = Array.from({ length: randomInt(2, 4) }, () => NOTE_VALUES[randomInt(0, NOTE_VALUES.length - 1)]);
+    const total = notes.reduce((sum, value) => sum + value, 0);
+    const price = operation === "notes-subtraction" ? NOTE_VALUES[randomInt(0, NOTE_VALUES.length - 1)] : 0;
+    if (operation === "notes-subtraction" && price >= total) continue;
+    const key = `${operation}:${notes.join(",")}:${price}`;
+    if (key !== previousKey) return { operation, notes, price, answer: operation === "notes-addition" ? total : total - price, key };
+  }
+  return { operation, notes: [50, 20], price: operation === "notes-subtraction" ? 20 : 0, answer: operation === "notes-subtraction" ? 50 : 70, key: `${operation}:fallback` };
+}
 
 function needsCarry(a, b) {
   return String(a).split("").reverse().some((digit, index) => Number(digit) + Number(String(b).split("").reverse()[index] || 0) >= 10);
