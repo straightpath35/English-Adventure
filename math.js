@@ -4,7 +4,7 @@ const MATH_CONFIG = {
   unlockScore: 8,
   emojiSet: ["🍎", "⭐", "🐟", "🎈", "🍪"],
   levels: {
-    1: { min: 1, max: 10, carryShare: 0, borrowShare: 0 },
+    1: { min: 3, max: 20, carryShare: 0, borrowShare: 0 },
     2: { min: 10, max: 99, carryShare: .5, borrowShare: .5 },
     3: { min: 100, max: 999, carryShare: .8, borrowShare: .8 }
   }
