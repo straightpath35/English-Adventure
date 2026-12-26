@@ -12,11 +12,12 @@ const MATH_CONFIG = {
 const NOTE_VALUES = [5, 10, 20, 50, 100, 500, 1000, 5000];
 const NOTE_FILES = { 5: "5_note.jpg", 10: "10_note.jpg", 20: "20_note.jpeg", 50: "50_note.jpg", 100: "100_note.jpeg", 500: "500_note.jpeg", 1000: "1000_note.jpeg", 5000: "5000_note.jpeg" };
 
-function makeNoteQuestion(operation, previousKey = "") {
+function makeNoteQuestion(operation, level = 1, previousKey = "") {
+  const availableNotes = level === 1 ? NOTE_VALUES.slice(0, 5) : NOTE_VALUES;
   for (let attempt = 0; attempt < 100; attempt += 1) {
-    const notes = Array.from({ length: randomInt(2, 4) }, () => NOTE_VALUES[randomInt(0, NOTE_VALUES.length - 1)]);
+    const notes = Array.from({ length: randomInt(2, 4) }, () => availableNotes[randomInt(0, availableNotes.length - 1)]);
     const total = notes.reduce((sum, value) => sum + value, 0);
-    const price = operation === "notes-subtraction" ? NOTE_VALUES[randomInt(0, NOTE_VALUES.length - 1)] : 0;
+    const price = operation === "notes-subtraction" ? availableNotes[randomInt(0, availableNotes.length - 1)] : 0;
     if (operation === "notes-subtraction" && price >= total) continue;
     const key = `${operation}:${notes.join(",")}:${price}`;
     if (key !== previousKey) return { operation, notes, price, answer: operation === "notes-addition" ? total : total - price, key };
