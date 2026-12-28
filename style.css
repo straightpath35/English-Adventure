@@ -66,3 +66,22 @@ form label { display:block; margin-bottom:.45rem; color:#5d6e8c; } input { width
   #english-view form { display:grid; grid-template-columns:minmax(0,1fr) 56px; gap:8px; align-items:end; }.english-view form label { grid-column:1 / -1; }.route-view form label { grid-column:1 / -1; }.route-view form input { grid-column:1; min-width:0; min-height:56px; }.route-view form .button-row { grid-column:2; grid-row:2; margin:0; }.route-view form .primary-button,.route-view form .next-button { width:56px; min-width:56px; height:56px; min-height:56px; padding:0; border-radius:50%; font-size:0; }.route-view form .primary-button::after,.route-view form .next-button::after { content:"➜"; font-size:1.6rem; }
   #english-view form { display:block; }.english-view form .button-row,#english-view form .button-row { display:none; }.english-view form input,#english-view form input { width:100%; min-height:56px; }
 }
+.numbers-view { max-width: 900px; margin: 0 auto; }
+.number-level-picker { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }
+.number-level-picker .level-pill { min-width: 92px; padding: 10px 12px; }
+.number-level-picker .level-pill small { display: block; font-size: .72rem; opacity: .75; margin-top: 3px; }
+.number-level-picker .all-numbers-pill { flex-basis: 100%; margin-top: 8px; border-color: #f0b52b; background: #fff8df; color: #8a6415; }
+.number-level-picker .all-numbers-pill.active { border-color: #e39b00; background: #fff0b6; color: #73500a; }
+.number-level-picker { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow: visible; }
+.number-level-picker .level-pill { min-width: 0; }
+.number-level-picker .all-numbers-pill { grid-column: 1 / -1; }
+.numbers-card { background: var(--card, #fff); border-radius: 24px; padding: 32px; text-align: center; box-shadow: 0 12px 30px rgba(38, 54, 95, .1); }
+.number-sequence { display: flex; align-items: center; justify-content: center; gap: 24px; margin: 18px 0 8px; font-size: clamp(3rem, 12vw, 6rem); font-weight: 800; color: #4f72ed; }
+.number-sequence b { font-size: .55em; color: #f39a3d; }
+.number-sequence span:last-child { color: #f39a3d; }
+.numbers-help { font-size: 1.1rem; margin-bottom: 24px; }
+.numbers-card label { display: block; font-size: .78rem; font-weight: 800; letter-spacing: .08em; margin-bottom: 8px; }
+#number-answer { width: min(260px, 80%); display: block; margin: 0 auto 16px; text-align: center; font-size: 1.7rem; padding: 14px; border: 3px solid #dce4ff; border-radius: 14px; }
+.numbers-progress { display: flex; justify-content: space-between; margin-top: 20px; color: #68718b; font-weight: 700; }
+@media (max-width: 600px) { .numbers-card { padding: 22px 14px; } .number-level-picker { justify-content: center; } .numbers-progress { font-size: .85rem; } }
+@media (max-width: 480px) { .number-level-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

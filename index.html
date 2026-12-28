@@ -49,6 +49,7 @@
       <div class="dashboard-cards">
         <button class="dashboard-card" type="button" data-route="english"><span class="dashboard-emoji emoji-box">📖</span><span><strong>English Words</strong><small>Read, remember and type</small><em id="english-summary">Start practising</em></span></button>
         <button class="dashboard-card" type="button" data-route="math"><span class="dashboard-emoji emoji-box">➕</span><span><strong>Math</strong><small>Addition and subtraction</small><em id="math-summary">Level 1 ready</em></span></button>
+        <button class="dashboard-card" type="button" data-route="numbers"><span class="dashboard-emoji emoji-box">🔢</span><span><strong>Numbers</strong><small>Write numbers in order</small><em id="numbers-summary">Level 1 ready</em></span></button>
       </div>
     </section>
 
@@ -119,11 +120,25 @@
     <section id="math-view" class="route-view math-view hidden" aria-labelledby="math-title">
       <div class="math-heading"><div><p class="eyebrow">MATH PRACTICE</p><h2 id="math-title">Build your number skills</h2></div><div class="math-stars" id="math-stars" aria-live="polite">0 ⭐</div></div>
       <div class="math-tabs" role="tablist" aria-label="Math activity"><button id="addition-tab" class="math-tab active" role="tab" aria-selected="true" type="button">➕ Addition</button><button id="subtraction-tab" class="math-tab" role="tab" aria-selected="false" type="button">➖ Subtraction</button><button id="notes-addition-tab" class="math-tab" role="tab" aria-selected="false" type="button">💵 Notes Total</button><button id="notes-subtraction-tab" class="math-tab" role="tab" aria-selected="false" type="button">🛒 Notes Change</button></div>
-      <div id="level-picker" class="level-picker" role="tablist" aria-label="Choose level"><button data-level="1" class="level-pill active" role="tab" aria-selected="true" type="button">Level 1</button><button data-level="2" class="level-pill" role="tab" aria-selected="false" type="button">Level 2</button><button data-level="3" class="level-pill" role="tab" aria-selected="false" type="button">Level 3</button></div>
+      <div id="level-picker" class="level-picker" role="tablist" aria-label="Choose level"><button data-level="0" class="level-pill" role="tab" aria-selected="false" type="button">Easy Level</button><button data-level="1" class="level-pill active" role="tab" aria-selected="true" type="button">Level 1</button><button data-level="2" class="level-pill" role="tab" aria-selected="false" type="button">Level 2</button><button data-level="3" class="level-pill" role="tab" aria-selected="false" type="button">Level 3</button></div>
       <div id="math-toast" class="math-toast" role="status" aria-live="polite"></div>
       <div class="math-bottom"><span id="math-attempts" class="attempts" aria-label="3 attempts left"><span class="heart emoji-box">❤️</span><span class="heart emoji-box">❤️</span><span class="heart emoji-box">❤️</span></span><span id="math-round-label">Question 1 of 10</span></div>
       <div class="math-card"><div class="math-question-area"><div id="math-question" class="math-question">5 + 3 = ?</div><div id="math-vertical-question" class="math-vertical-question hidden" aria-label="Vertical equation"></div><div id="math-pictures" class="math-pictures hidden" aria-label="Counting pictures"></div><div id="note-question" class="note-question hidden" aria-live="polite"></div></div><div class="math-answer-wrap"><div id="math-answer-display" class="math-answer-display" aria-live="polite">—</div><div class="math-actions"><button id="math-check-button" class="primary-button" type="button" aria-label="Check answer">Check answer ✓</button><button id="math-next-button" class="next-button hidden" type="button" aria-label="Next question">Next question →</button></div><div id="math-pad" class="math-pad" aria-label="Number pad"></div></div></div>
       <div id="math-feedback" class="feedback" role="status" aria-live="polite">Enter your answer</div>
+    </section>
+
+    <section id="numbers-view" class="route-view numbers-view hidden" aria-labelledby="numbers-title">
+      <div class="math-heading"><div><p class="eyebrow">NUMBER PRACTICE</p><h2 id="numbers-title">Write the next number</h2></div><div class="math-stars" id="numbers-stars" aria-live="polite">0 ⭐</div></div>
+      <div id="number-level-picker" class="level-picker number-level-picker" role="tablist" aria-label="Choose number level"></div>
+      <div id="numbers-toast" class="math-toast" role="status" aria-live="polite"></div>
+      <div class="numbers-card">
+        <p class="word-caption">WHAT NUMBER COMES NEXT?</p>
+        <div id="number-sequence" class="number-sequence" aria-live="polite"><span>17</span><b>→</b><span>?</span></div>
+        <p id="numbers-help" class="numbers-help">Type the number that comes after 17.</p>
+        <form id="numbers-form" autocomplete="off"><label for="number-answer">WRITE THE NUMBER HERE</label><input id="number-answer" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="e.g. 18" autocomplete="off"><div class="button-row"><button id="number-next-button" class="next-button hidden" type="button">Next number →</button></div></form>
+        <div id="numbers-feedback" class="feedback" role="status" aria-live="polite">Take your time. What comes next?</div>
+        <div class="numbers-progress"><span id="numbers-round-label">Number 1 of 20</span><span id="numbers-score-label">0 correct</span></div>
+      </div>
     </section>
   </main>
 
@@ -134,6 +149,10 @@
       <p>Fantastic reading!</p>
       <p id="milestone-countdown" class="milestone-countdown" aria-live="polite">5</p>
     </div>
+  </div>
+
+  <div id="math-life-lost-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="math-life-lost-title">
+    <div class="moment-card"><img src="assets/sheru/sheru_incorrect.webp" width="800" height="800" alt="Sheru is encouraging you"><h2 id="math-life-lost-title">Oops! Try again 💪</h2><p>Your 3 lives are finished. Your correct record has restarted from 0.</p><button id="math-life-lost-button" class="primary-button" type="button">Try again</button></div>
   </div>
 
   <div id="finish-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="finish-title">
